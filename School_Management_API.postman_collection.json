@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "School Management API",
+    "_postman_id": "school-mgmt-api-v1",
+    "description": "API collection for School Management System.\n\n**Base URL (local):** http://localhost:3000\n**Base URL (Render):** https://your-app.onrender.com\n\nUpdate the `baseUrl` variable before testing.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://your-app.onrender.com",
+      "type": "string",
+      "description": "Change to http://localhost:3000 for local testing"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": ["{{baseUrl}}"],
+          "path": ["health"]
+        },
+        "description": "Verify the API is running."
+      },
+      "response": [
+        {
+          "name": "200 OK",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"status\": \"healthy\",\n  \"timestamp\": \"2024-01-15T10:30:00.000Z\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add School",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Delhi Public School\",\n  \"address\": \"Sector 45, Gurugram, Haryana 122003\",\n  \"latitude\": 28.4089,\n  \"longitude\": 77.0711\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/addSchool",
+          "host": ["{{baseUrl}}"],
+          "path": ["addSchool"]
+        },
+        "description": "Add a new school to the database.\n\n**Required fields:**\n- `name` (string, 2–255 chars)\n- `address` (string, 5–500 chars)\n- `latitude` (float, -90 to 90)\n- `longitude` (float, -180 to 180)"
+      },
+      "response": [
+        {
+          "name": "201 Created",
+          "status": "Created",
+          "code": 201,
+          "body": "{\n  \"success\": true,\n  \"message\": \"School added successfully\",\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Delhi Public School\",\n    \"address\": \"Sector 45, Gurugram, Haryana 122003\",\n    \"latitude\": 28.4089,\n    \"longitude\": 77.0711\n  }\n}"
+        },
+        {
+          "name": "400 Validation Error",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"message\": \"Validation failed\",\n  \"errors\": [\n    { \"field\": \"name\", \"message\": \"Name is required\" },\n    { \"field\": \"latitude\", \"message\": \"Latitude must be a number between -90 and 90\" }\n  ]\n}"
+        }
+      ]
+    },
+    {
+      "name": "Add School – Missing Fields (validation test)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\",\n  \"address\": \"Some Road\",\n  \"latitude\": 999,\n  \"longitude\": \"invalid\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/addSchool",
+          "host": ["{{baseUrl}}"],
+          "path": ["addSchool"]
+        },
+        "description": "Demonstrates validation errors for bad input."
+      },
+      "response": []
+    },
+    {
+      "name": "List Schools (sorted by proximity)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/listSchools?latitude=28.6139&longitude=77.2090",
+          "host": ["{{baseUrl}}"],
+          "path": ["listSchools"],
+          "query": [
+            {
+              "key": "latitude",
+              "value": "28.6139",
+              "description": "User's current latitude (New Delhi, India)"
+            },
+            {
+              "key": "longitude",
+              "value": "77.2090",
+              "description": "User's current longitude (New Delhi, India)"
+            }
+          ]
+        },
+        "description": "Returns all schools sorted by distance from the user's location (ascending).\n\n**Required query params:**\n- `latitude` (float, -90 to 90)\n- `longitude` (float, -180 to 180)\n\nEach school in the response includes a `distance_km` field."
+      },
+      "response": [
+        {
+          "name": "200 OK – Schools found",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"message\": \"Schools retrieved and sorted by proximity\",\n  \"userLocation\": { \"latitude\": 28.6139, \"longitude\": 77.209 },\n  \"count\": 2,\n  \"data\": [\n    {\n      \"id\": 2,\n      \"name\": \"Modern School\",\n      \"address\": \"Barakhamba Road, New Delhi\",\n      \"latitude\": 28.6315,\n      \"longitude\": 77.2167,\n      \"distance_km\": 2.14\n    },\n    {\n      \"id\": 1,\n      \"name\": \"Delhi Public School\",\n      \"address\": \"Sector 45, Gurugram, Haryana 122003\",\n      \"latitude\": 28.4089,\n      \"longitude\": 77.0711,\n      \"distance_km\": 24.89\n    }\n  ]\n}"
+        },
+        {
+          "name": "400 Missing Coordinates",
+          "status": "Bad Request",
+          "code": 400,
+          "body": "{\n  \"success\": false,\n  \"message\": \"Validation failed\",\n  \"errors\": [\n    { \"field\": \"latitude\", \"message\": \"Latitude query parameter is required\" }\n  ]\n}"
+        },
+        {
+          "name": "200 OK – No schools in DB",
+          "status": "OK",
+          "code": 200,
+          "body": "{\n  \"success\": true,\n  \"message\": \"No schools found\",\n  \"userLocation\": { \"latitude\": 28.6139, \"longitude\": 77.209 },\n  \"count\": 0,\n  \"data\": []\n}"
+        }
+      ]
+    },
+    {
+      "name": "List Schools – Invalid Coordinates (validation test)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/listSchools?latitude=abc&longitude=200",
+          "host": ["{{baseUrl}}"],
+          "path": ["listSchools"],
+          "query": [
+            { "key": "latitude", "value": "abc" },
+            { "key": "longitude", "value": "200" }
+          ]
+        },
+        "description": "Tests validation — latitude is non-numeric, longitude out of range."
+      },
+      "response": []
+    }
+  ]
+}
